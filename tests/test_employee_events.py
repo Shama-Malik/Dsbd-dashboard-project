@@ -1,7 +1,5 @@
 import pytest
 from pathlib import Path
- 
-
 
 # Using pathlib create a project_root
 # variable set to the absolute path
@@ -13,28 +11,28 @@ project_root = Path(__file__).resolve().parent.parent
 # to a `db_path` function
 @pytest.fixture
 def db_path():
-
+    """Fixture that returns the absolute path to the SQLite database."""
     # Using the `project_root` variable
     # return a pathlib object for the `employee_events.db` file
-    return project_root / "python-package" / "employee_events" / "employee_events.db"
+    return project_root / "assets" / "employee_events.db"
 
 
 # Define a function called
 # `test_db_exists`
 # This function should receive an argument
-# with the same name as the function
-# the creates the "fixture" for
+# with the same name as the fixture for
 # the database's filepath
 def test_db_exists(db_path):
-
+    """Verify that the SQLite database file exists."""
     # using the pathlib `.is_file` method
     # assert that the sqlite database file exists
-    # at the location passed to the test_db_exists function
+
     assert db_path.is_file()
 
 
 @pytest.fixture
 def db_conn(db_path):
+    """Fixture that returns a database connection."""
     from sqlite3 import connect
 
     return connect(db_path)
@@ -42,6 +40,7 @@ def db_conn(db_path):
 
 @pytest.fixture
 def table_names(db_conn):
+    """Fixture that returns all table names in the database."""
     name_tuples = db_conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table';"
     ).fetchall()
@@ -52,20 +51,9 @@ def table_names(db_conn):
 # `test_employee_table_exists`
 # This function should receive the `table_names`
 # fixture as an argument
-@pytest.fixture
+
 def test_employee_table_exists(table_names):
-    assert "employee" in table_names
-
-
-# Define a test function called
-# `test_team_table_exists`
-# This function should receive the `table_names`
-# fixture as an argument
-@pytest.fixture
-def test_team_table_exists(table_names):
-
-    
-
+    """Verify that the 'employee' table exists."""
     # Assert that the string 'employee'
     # is in the table_names list
     assert "employee" in table_names
@@ -75,10 +63,9 @@ def test_team_table_exists(table_names):
 # `test_team_table_exists`
 # This function should receive the `table_names`
 # fixture as an argument
-@pytest.fixture
-def test_team_table_exists(table_names):
-     
 
+def test_team_table_exists(table_names):
+    """Verify that the 'team' table exists."""
     # Assert that the string 'team'
     # is in the table_names list
     assert "team" in table_names
@@ -89,8 +76,12 @@ def test_team_table_exists(table_names):
 # This function should receive the `table_names`
 # fixture as an argument
 def test_employee_events_table_exists(table_names):
-     
-
+    """Verify that the 'employee_events' table exists."""
     # Assert that the string 'employee_events'
     # is in the table_names list
     assert "employee_events" in table_names
+
+
+def test_debug_path(db_path):
+    print("DB Path being tested:", db_path)
+
