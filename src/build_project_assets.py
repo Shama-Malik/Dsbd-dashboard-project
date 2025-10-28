@@ -25,9 +25,9 @@ def left_skew(a, loc, size=500):
 profiles = {
     "good": {
         "positive": lambda: norm.rvs(loc=norm.rvs(4), scale=1).astype(int),
-        "negative": lambda: expon.rvs(loc=0, scale=np.random.choice([0.5, 1])).astype(
-            int
-        ),
+        "negative": lambda: expon.rvs(
+            loc=0, scale=np.random.choice([0.5, 1])
+        ).astype(int),
         "chance": 0.5,
     },
     "normal": {
@@ -56,11 +56,13 @@ profiles = {
     },
 }
 
+
+def is_recruited(x):
+    return np.random.choice([0, 1], p=[1 - x, x])
+
+
 employees = {}
-is_recruited = lambda x: np.random.choice([0, 1], p=[1 - x, x])
-
 for employee_id in range(1, 26):
-
     employee_type = random.choice(list(profiles.keys()))
     event_distribution = profiles[employee_type]
     team_id = random.choice(range(1, 6))
@@ -73,16 +75,13 @@ for employee_id in range(1, 26):
         recruited=recruited,
     )
 
-
 today = date.today()
 last_year = today - timedelta(days=365)
 daterange = pd.date_range(last_year, today)
 data = []
 
 for day in daterange:
-
     if day.weekday() < 5:
-
         for employee, config in employees.items():
             config["events"] = config.get("events", {})
             employee_type = config["employee_type"]
@@ -98,7 +97,6 @@ for day in daterange:
                     config["recruited"],
                 ]
             )
-
 
 df = pd.DataFrame(
     data,
@@ -130,74 +128,100 @@ with shifts_path.open("r") as file:
 with teams_path.open("r") as file:
     team_names = json.load(file)
 
-_ = []
+records = []
 for idx, e in enumerate(employee, start=1):
-
     for note in e["notes"]:
-        _.append([idx, e["name"], note])
+        records.append([idx, e["name"], note])
 
-notes = pd.DataFrame(_, columns=["employee_id", "employee_name", "note"]).assign(
-    event_date=np.random.choice(df.event_date, size=len(_), replace=True)
+notes = (
+    pd.DataFrame(
+        records,
+        columns=["employee_id", "employee_name", "note"],
+    ).assign(
+        event_date=np.random.choice(
+            df.event_date,
+            size=len(records),
+            replace=True,
+        )
+    )
 )
 
 
-df = df.merge(
-    notes[["employee_id", "event_date", "note"]],
-    on=["employee_id", "event_date"],
-    how="left",
-).merge(notes[["employee_id", "employee_name"]].drop_duplicates(), on=["employee_id"])
+df = (
+    df.merge(
+        notes[["employee_id", "event_date", "note"]],
+        on=["employee_id", "event_date"],
+        how="left",
+    )
+    .merge(
+        notes[["employee_id", "employee_name"]].drop_duplicates(),
+        on=["employee_id"],
+    )
+)
 
 df = df.assign(shift=df.team_id.apply(lambda x: shift[x - 1]))
 
-team_map = {}
-for team in df.team_id.unique():
-    team_map[team] = random.choice(managers)
+team_map = {team: random.choice(managers) for team in df.team_id.unique()}
 
 df["manager_name"] = df.team_id.map(team_map)
 df["team_name"] = df.team_id.apply(lambda x: team_names[x - 1])
 
-
-employee = df.drop_duplicates("employee_id").assign(
-    first_name=lambda x: x.employee_name.str.split().str[0],
-    last_name=lambda x: x.employee_name.str.split().str[1],
-)[["employee_id", "first_name", "last_name", "team_id"]]
+employee = (
+    df.drop_duplicates("employee_id")
+      .assign(
+          first_name=lambda x: x.employee_name.str.split().str[0],
+          last_name=lambda x: x.employee_name.str.split().str[1],
+      )[["employee_id", "first_name", "last_name", "team_id"]]
+)
 
 events = df[
-    ["event_date", "employee_id", "team_id", "positive_events", "negative_events"]
+    [
+        "event_date",
+        "employee_id",
+        "team_id",
+        "positive_events",
+        "negative_events",
+    ]
 ]
 
-team = df.drop_duplicates("team_id")[["team_id", "team_name", "shift", "manager_name"]]
 
-notes = df.dropna()[["employee_id", "team_id", "note", "event_date"]].rename(
-    columns={"event_date": "note_date"}
+team = df.drop_duplicates("team_id")[
+    ["team_id", "team_name", "shift", "manager_name"]
+]
+
+notes = (
+    df.dropna()[["employee_id", "team_id", "note", "event_date"]]
+    .rename(columns={"event_date": "note_date"})
 )
 
 model = LogisticRegression(penalty=None)
 
-X = events.groupby("employee_id")[["positive_events", "negative_events"]].sum()
+X = events.groupby("employee_id")[
+    ["positive_events", "negative_events"]
+].sum()
+
 y = X.join(
-    df.drop_duplicates("employee_id").set_index("employee_id")[["recruited"]]
+    df.drop_duplicates("employee_id")
+    .set_index("employee_id")[["recruited"]]
 ).recruited
 
 model.fit(X, y)
-
 X.assign(true=y, pred=model.predict_proba(X)[:, 1])
 
-
 model_path = cwd.parent / "assets" / "model.pkl"
-
 with model_path.open("wb") as file:
-
     pickle.dump(model, file)
 
-
-db_path = cwd.parent / "python-package" / "employee_events" / "employee_events.db"
+db_path = (
+    cwd.parent
+    / "python-package"
+    / "employee_events"
+    / "employee_events.db"
+)
 
 connection = connect(db_path)
-
 employee.to_sql("employee", connection, if_exists="replace")
 team.to_sql("team", connection, if_exists="replace")
 notes.to_sql("notes", connection, if_exists="replace")
 events.to_sql("employee_events", connection, if_exists="replace")
-
 connection.close()

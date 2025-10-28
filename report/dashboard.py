@@ -1,10 +1,14 @@
 from fasthtml.common import *  # noqa: F403
 import matplotlib.pyplot as plt
 
+
 # Import QueryBase, Employee, Team from employee_events
-from employee_events.query_base import QueryBase
+
+
+from employee_events.query_base import QueryBase # noqa: F401
 from employee_events.employee import Employee
 from employee_events.team import Team
+
 
 # import the load_model function from the utils.py file
 from utils import load_model
@@ -95,7 +99,7 @@ class BarChart(MatplotlibViz):
         return fig
 
 
-# Create a subclass of combined_components/CombinedComponent called Visualizations
+# Create a subclass of combined_components called Visualizations
 class Visualizations(CombinedComponent):
     """Combined visualizations for the dashboard."""
 

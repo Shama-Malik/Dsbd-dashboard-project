@@ -1,13 +1,13 @@
 # Import any dependencies needed to execute SQL queries
 import pandas as pd
 from .sql_execution import QueryMixin
+from sqlite3 import connect
 
 
 # Define a class called QueryBase
 # Use inheritance to add methods for querying the employee_events database
 class QueryBase(QueryMixin):
-    """Base class for database queries."""
-
+    
     # Create a class attribute called `name`
     # set the attribute to an empty string
     name = ""

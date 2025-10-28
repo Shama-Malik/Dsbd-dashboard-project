@@ -84,4 +84,3 @@ def test_employee_events_table_exists(table_names):
 
 def test_debug_path(db_path):
     print("DB Path being tested:", db_path)
-
