@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 # Import QueryBase, Employee, Team from employee_events
 
 
-from employee_events.query_base import QueryBase # noqa: F401
+from employee_events.query_base import QueryBase  # noqa: F401
 from employee_events.employee import Employee
 from employee_events.team import Team
 
